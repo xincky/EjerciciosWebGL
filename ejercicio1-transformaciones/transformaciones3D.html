@@ -1,0 +1,341 @@
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Ejercicio 1 - Traslación, escala y rotación en 3D</title>
+
+<!-- Shaders: los mismos del ejemplo 4wgl3D.htm del docente -->
+<script id="shader-vs" type="x-shader/x-vertex">
+  attribute vec3 aVertexPosition;
+  attribute vec4 aVertexColor;
+
+  uniform mat4 uMMatrix;   // matriz de modelo (aquí van T, S y R)
+  uniform mat4 uVMatrix;   // matriz de vista
+  uniform mat4 uPMatrix;   // matriz de proyección
+  varying vec4 vColor;
+
+  void main(void)
+  {
+    gl_Position = uPMatrix * uVMatrix * uMMatrix * vec4(aVertexPosition, 1.0);
+    vColor = aVertexColor;
+  }
+</script>
+<script id="shader-fs" type="x-shader/x-fragment">
+  precision mediump float;
+  varying vec4 vColor;
+  void main(void)
+  {
+    gl_FragColor = vColor;
+  }
+</script>
+
+<!-- Librerías del docente -->
+<script type="text/javascript" src="../librerias/weblib/glMatrix-0.9.5.min.js"></script>
+<script type="text/javascript" src="../librerias/weblib/jquery-2.1.0.min.js"></script>
+<script type="text/javascript" src="../librerias/weblib/webgl-utils.js"></script>
+
+<script type="text/javascript">
+var gl;
+var shaderProgram;
+var cuboVertexPositionBuffer;
+var cuboVertexColorBuffer;
+var cuboVertexIndexBuffer;
+
+var mMatrix = mat4.create();
+var mMatrixPila = [];
+var vMatrix = mat4.create();
+var pMatrix = mat4.create();
+
+// Valores de las transformaciones (se cambian con los controles)
+var traslacion = [0.0, 0.0, 0.0];
+var escala     = [1.0, 1.0, 1.0];
+var rotacion   = [20.0, 30.0, 0.0];   // grados en X, Y, Z
+var animarRotacion = false;
+
+$(function()
+{
+  iniciaWebGL();
+  conectarControles();
+});
+
+function iniciaWebGL()
+{
+  var canvas = $('#canvas-webgl')[0];
+  iniciarGL(canvas);
+  iniciarShaders();
+  iniciarBuffers();
+  iniciarAmbiente();
+  tick();
+}
+
+function tick()
+{
+  requestAnimFrame(tick);
+  animar();
+  desenharCena();
+}
+
+function iniciarGL(canvas)
+{
+  try
+  {
+    gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    gl.viewportWidth = canvas.width;
+    gl.viewportHeight = canvas.height;
+  }
+  catch(e) {}
+  if(!gl)
+    alert("No se pudo inicializar WebGL");
+}
+
+function iniciarShaders()
+{
+  var vertexShader = getShader(gl, "#shader-vs");
+  var fragmentShader = getShader(gl, "#shader-fs");
+
+  shaderProgram = gl.createProgram();
+  gl.attachShader(shaderProgram, vertexShader);
+  gl.attachShader(shaderProgram, fragmentShader);
+  gl.linkProgram(shaderProgram);
+
+  if(!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS))
+    alert("No se pudieron inicializar los shaders");
+
+  gl.useProgram(shaderProgram);
+
+  shaderProgram.vertexPositionAttribute = gl.getAttribLocation(shaderProgram, "aVertexPosition");
+  gl.enableVertexAttribArray(shaderProgram.vertexPositionAttribute);
+
+  shaderProgram.vertexColorAttribute = gl.getAttribLocation(shaderProgram, "aVertexColor");
+  gl.enableVertexAttribArray(shaderProgram.vertexColorAttribute);
+
+  shaderProgram.pMatrixUniform = gl.getUniformLocation(shaderProgram, "uPMatrix");
+  shaderProgram.vMatrixUniform = gl.getUniformLocation(shaderProgram, "uVMatrix");
+  shaderProgram.mMatrixUniform = gl.getUniformLocation(shaderProgram, "uMMatrix");
+}
+
+function getShader(gl, id)
+{
+  var shaderScript = $(id)[0];
+  if(!shaderScript) return null;
+
+  var str = "";
+  var k = shaderScript.firstChild;
+  while(k)
+  {
+    if(k.nodeType == 3) str += k.textContent;
+    k = k.nextSibling;
+  }
+
+  var shader;
+  if(shaderScript.type == "x-shader/x-fragment")
+    shader = gl.createShader(gl.FRAGMENT_SHADER);
+  else if(shaderScript.type == "x-shader/x-vertex")
+    shader = gl.createShader(gl.VERTEX_SHADER);
+  else
+    return null;
+
+  gl.shaderSource(shader, str);
+  gl.compileShader(shader);
+
+  if(!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+  {
+    alert(gl.getShaderInfoLog(shader));
+    return null;
+  }
+  return shader;
+}
+
+// Cubo de lado 2 centrado en el origen (igual que en el ejemplo del docente)
+function iniciarBuffers()
+{
+  cuboVertexPositionBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, cuboVertexPositionBuffer);
+  var vertices = [
+    // Frente
+    -1.0, -1.0,  1.0,   1.0, -1.0,  1.0,   1.0,  1.0,  1.0,  -1.0,  1.0,  1.0,
+    // Atrás
+    -1.0, -1.0, -1.0,  -1.0,  1.0, -1.0,   1.0,  1.0, -1.0,   1.0, -1.0, -1.0,
+    // Arriba
+    -1.0,  1.0, -1.0,  -1.0,  1.0,  1.0,   1.0,  1.0,  1.0,   1.0,  1.0, -1.0,
+    // Abajo
+    -1.0, -1.0, -1.0,   1.0, -1.0, -1.0,   1.0, -1.0,  1.0,  -1.0, -1.0,  1.0,
+    // Derecha
+     1.0, -1.0, -1.0,   1.0,  1.0, -1.0,   1.0,  1.0,  1.0,   1.0, -1.0,  1.0,
+    // Izquierda
+    -1.0, -1.0, -1.0,  -1.0, -1.0,  1.0,  -1.0,  1.0,  1.0,  -1.0,  1.0, -1.0
+  ];
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+  cuboVertexPositionBuffer.itemSize = 3;
+  cuboVertexPositionBuffer.numItems = 24;
+
+  cuboVertexColorBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, cuboVertexColorBuffer);
+  var colores = [
+    [1.0, 0.0, 0.0, 1.0],   // Frente: rojo
+    [1.0, 1.0, 0.0, 1.0],   // Atrás: amarillo
+    [0.0, 1.0, 0.0, 1.0],   // Arriba: verde
+    [1.0, 0.5, 0.5, 1.0],   // Abajo: rosado
+    [1.0, 0.0, 1.0, 1.0],   // Derecha: magenta
+    [0.0, 0.0, 1.0, 1.0]    // Izquierda: azul
+  ];
+  var coloresReplicados = [];
+  for(var i in colores)
+    for(var j = 0; j < 4; j++)
+      coloresReplicados = coloresReplicados.concat(colores[i]);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(coloresReplicados), gl.STATIC_DRAW);
+  cuboVertexColorBuffer.itemSize = 4;
+  cuboVertexColorBuffer.numItems = 24;
+
+  cuboVertexIndexBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cuboVertexIndexBuffer);
+  var indices = [
+     0,  1,  2,    0,  2,  3,
+     4,  5,  6,    4,  6,  7,
+     8,  9, 10,    8, 10, 11,
+    12, 13, 14,   12, 14, 15,
+    16, 17, 18,   16, 18, 19,
+    20, 21, 22,   20, 22, 23
+  ];
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+  cuboVertexIndexBuffer.itemSize = 1;
+  cuboVertexIndexBuffer.numItems = 36;
+}
+
+function iniciarAmbiente()
+{
+  gl.clearColor(0.1, 0.1, 0.15, 1.0);
+  gl.enable(gl.DEPTH_TEST);
+}
+
+function desenharCena()
+{
+  gl.viewport(0, 0, gl.viewportWidth, gl.viewportHeight);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  mat4.perspective(45, gl.viewportWidth / gl.viewportHeight, 0.1, 100.0, pMatrix);
+  mat4.identity(vMatrix);
+  mat4.translate(vMatrix, [0.0, 0.0, -10.0]);   // alejamos la cámara
+
+  mat4.identity(mMatrix);
+  mPushMatrix();
+
+  // Orden de las transformaciones: M = T * R * S
+  // (primero se escala, luego se rota y al final se traslada)
+  mat4.translate(mMatrix, traslacion);                        // TRASLACIÓN
+  mat4.rotate(mMatrix, degToRad(rotacion[0]), [1, 0, 0]);     // ROTACIÓN en X
+  mat4.rotate(mMatrix, degToRad(rotacion[1]), [0, 1, 0]);     // ROTACIÓN en Y
+  mat4.rotate(mMatrix, degToRad(rotacion[2]), [0, 0, 1]);     // ROTACIÓN en Z
+  mat4.scale(mMatrix, escala);                                // ESCALA
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, cuboVertexPositionBuffer);
+  gl.vertexAttribPointer(shaderProgram.vertexPositionAttribute, cuboVertexPositionBuffer.itemSize, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, cuboVertexColorBuffer);
+  gl.vertexAttribPointer(shaderProgram.vertexColorAttribute, cuboVertexColorBuffer.itemSize, gl.FLOAT, false, 0, 0);
+
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cuboVertexIndexBuffer);
+  setMatrixUniforms();
+  gl.drawElements(gl.TRIANGLES, cuboVertexIndexBuffer.numItems, gl.UNSIGNED_SHORT, 0);
+
+  mPopMatrix();
+}
+
+function setMatrixUniforms()
+{
+  gl.uniformMatrix4fv(shaderProgram.pMatrixUniform, false, pMatrix);
+  gl.uniformMatrix4fv(shaderProgram.vMatrixUniform, false, vMatrix);
+  gl.uniformMatrix4fv(shaderProgram.mMatrixUniform, false, mMatrix);
+}
+
+var ultimo = 0;
+function animar()
+{
+  var ahora = new Date().getTime();
+  if(ultimo != 0 && animarRotacion)
+  {
+    var diferencia = ahora - ultimo;
+    rotacion[1] = (rotacion[1] + (60 * diferencia) / 1000.0) % 360.0;
+    $('#ry').val(Math.round(rotacion[1]));
+    actualizarEtiquetas();
+  }
+  ultimo = ahora;
+}
+
+function mPushMatrix()
+{
+  var copia = mat4.create();
+  mat4.set(mMatrix, copia);
+  mMatrixPila.push(copia);
+}
+function mPopMatrix()
+{
+  if(mMatrixPila.length == 0) throw "popMatrix inválido";
+  mMatrix = mMatrixPila.pop();
+}
+function degToRad(grados)
+{
+  return grados * Math.PI / 180;
+}
+
+// ---------- Controles (deslizadores) ----------
+function conectarControles()
+{
+  $('input[type=range]').on('input', function()
+  {
+    traslacion = [parseFloat($('#tx').val()), parseFloat($('#ty').val()), parseFloat($('#tz').val())];
+    escala     = [parseFloat($('#sx').val()), parseFloat($('#sy').val()), parseFloat($('#sz').val())];
+    rotacion   = [parseFloat($('#rx').val()), parseFloat($('#ry').val()), parseFloat($('#rz').val())];
+    actualizarEtiquetas();
+  });
+  $('#animar').on('change', function() { animarRotacion = this.checked; });
+  $('#reiniciar').on('click', function()
+  {
+    $('#tx,#ty,#tz').val(0); $('#sx,#sy,#sz').val(1);
+    $('#rx').val(20); $('#ry').val(30); $('#rz').val(0);
+    $('#tx').trigger('input');
+  });
+  actualizarEtiquetas();
+}
+function actualizarEtiquetas()
+{
+  $('input[type=range]').each(function()
+  {
+    $('#v' + this.id).text(parseFloat(this.value).toFixed(1));
+  });
+}
+</script>
+<style>
+  body { font-family: Arial, sans-serif; background: #eee; display: flex; gap: 20px; padding: 10px; }
+  canvas { border: none; width: 500px; height: 500px; }
+  .panel { background: #fff; padding: 12px 18px; border-radius: 6px; }
+  .panel h3 { margin: 10px 0 4px; }
+  label { display: inline-block; width: 22px; }
+  span.valor { display: inline-block; width: 40px; text-align: right; }
+</style>
+</head>
+<body>
+  <canvas id="canvas-webgl" width="700" height="700"></canvas>
+
+  <div class="panel">
+    <h2>Ejercicio 1: Transformaciones 3D</h2>
+
+    <h3>Traslación</h3>
+    <label>X</label><input type="range" id="tx" min="-3" max="3" step="0.1" value="0"><span class="valor" id="vtx"></span><br>
+    <label>Y</label><input type="range" id="ty" min="-3" max="3" step="0.1" value="0"><span class="valor" id="vty"></span><br>
+    <label>Z</label><input type="range" id="tz" min="-5" max="3" step="0.1" value="0"><span class="valor" id="vtz"></span>
+
+    <h3>Escala</h3>
+    <label>X</label><input type="range" id="sx" min="0.2" max="2.5" step="0.1" value="1"><span class="valor" id="vsx"></span><br>
+    <label>Y</label><input type="range" id="sy" min="0.2" max="2.5" step="0.1" value="1"><span class="valor" id="vsy"></span><br>
+    <label>Z</label><input type="range" id="sz" min="0.2" max="2.5" step="0.1" value="1"><span class="valor" id="vsz"></span>
+
+    <h3>Rotación (grados)</h3>
+    <label>X</label><input type="range" id="rx" min="0" max="360" step="1" value="20"><span class="valor" id="vrx"></span><br>
+    <label>Y</label><input type="range" id="ry" min="0" max="360" step="1" value="30"><span class="valor" id="vry"></span><br>
+    <label>Z</label><input type="range" id="rz" min="0" max="360" step="1" value="0"><span class="valor" id="vrz"></span>
+
+    <p><input type="checkbox" id="animar"> Animar rotación en Y</p>
+    <button id="reiniciar">Reiniciar</button>
+  </div>
+</body>
+</html>
