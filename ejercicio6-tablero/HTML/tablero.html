@@ -1,0 +1,147 @@
+<html>
+  <head>
+    <meta charset="utf-8">
+    <script type="text/javascript" 
+	    src="../glMatrix-0.9.5.min.js">
+    </script>
+    <script type="text/javascript" 
+	    src="../jquery-2.1.0.min.js">
+    </script>
+	<script type="text/javascript" 
+	    src="../webgl-utils.js">
+    </script>
+	<script type="text/javascript"
+		src="../MontaMalha.js">
+	</script>	
+	<script type="text/javascript"
+		src="../EngineFull.js">
+    </script>
+
+	<script id="shader-vs" type="x-shader/x-vertex">
+      attribute vec3 aVertexPosition;
+	  attribute vec4 aVertexColor;
+	  attribute vec3 aVertexNormal;
+      
+      uniform mat4 uMMatrix;
+      uniform mat4 uVMatrix;
+      uniform mat4 uPMatrix;
+	  uniform mat4 uMPecaMatrix;
+	  //uniform highp mat4 uNormalMatrix;
+	  
+	  
+	  uniform float temp;
+	  vec4 aux = vec4(0.0, 0.0, 0.0, 1.0);
+	  //float t = 1.0;
+	  float A = 0.2;
+	  float pi = 3.141593;
+	  float lambda = 2.0;
+	  float v = 1.0;
+	  
+	  varying vec4 vColor;
+	  varying highp vec3 vLighting;
+	void main(void)
+    {
+		//Monta matriz de transformação da bandeira de acordo com a funcao de onda
+		aux.x = aVertexPosition.x;
+		aux.y = aVertexPosition.y;
+		aux.z = aVertexPosition.z;
+		
+		gl_Position = uPMatrix * uVMatrix * uMMatrix * uMPecaMatrix * aux;
+		vColor = aVertexColor;
+        
+        // Apply lighting effect
+		
+        highp vec3 ambientLight = vec3(0.6, 0.6, 0.6);
+        highp vec3 directionalLightColor = vec3(0.5, 0.5, 0.75);
+        highp vec3 directionalVector = vec3(0.85, 0.8, 0.75);
+        
+        highp vec4 transformedNormal = uMMatrix * uMPecaMatrix * vec4(aVertexNormal, 1.0);
+        
+        highp float directional = max(dot(transformedNormal.xyz, directionalVector), 0.0);
+        vLighting = ambientLight + (directionalLightColor * directional);
+    }
+    </script>
+	
+	<script id="shader-fs" type="x-shader/x-fragment">
+		varying highp vec3 vLighting;
+		precision mediump float;
+		varying vec4 vColor;
+		
+		void main(void)
+		{
+			//gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);
+			gl_FragColor = vec4(vColor.rgb * vLighting, vColor.a);
+		}
+
+    </script>
+  </head>
+  <body>
+    <canvas id="canvas-webgl" 
+		width="700px"
+		height="700px"
+	    style="border:none">
+    </canvas>
+	<!--<br/>
+	<span id="texto">teste</span>
+	<br/>
+	<span id="texto2">teste2</span>
+	<br/>
+	<span id="texto3">teste3</span>--->
+	<br/>
+<!--------------------------------------------------------------->
+<input type="file" id="fileinput" />
+<input type="button" id="btnPause" value="PAUSE" style="margin-left:20px;width:70px" onclick="DoPause()" ></input>
+<input type="button" id="btnZoomIn" value="Zoom In" style="margin-left:20px;width:70px" onclick="DoZoomIn()" ></input>
+<input type="button" id="btnZoomOut" value="Zoom Out" style="margin-left:20px;width:70px" onclick="DoZoomOut()" ></input>
+<script type="text/javascript">
+ 
+  function readSingleFile(evt) {
+    //Retrieve the first (and only!) File from the FileList object
+    var f = evt.target.files[0]; 
+
+    if (f) {
+      var r = new FileReader();
+      r.onload = function(e) { 
+	      var contents = e.target.result;
+        /*alert( "Got the file.n" 
+              +"name: " + f.name + "n"
+              +"type: " + f.type + "n"
+              +"size: " + f.size + " bytesn"
+              + "starts with: " + contents.substr(contents.indexOf("1."))
+        );  */
+     
+         LeerLinhas(contents);
+		 //arMov = ['B5|E4','P12|F6','B5|E5','P12|D5','B4|D4', 'B5|X0'];
+		 //arMov= ['P12|D5'];
+		 leuArquivoPgn = true;
+         
+      }
+      r.readAsText(f);
+    } else { 
+      alert("Failed to load file");
+    }
+}  
+
+	function DoPause(){
+		//alert("FUNCIONOU!!!");
+		if(PausePressed == false)
+				PausePressed = true;
+			else
+				PausePressed = false;
+	}
+	
+	function DoZoomIn(){
+		vetZoom = [vetZoom[0], vetZoom[1], vetZoom[2] + 1.0];
+	}
+	
+	function DoZoomOut(){
+		vetZoom = [vetZoom[0], vetZoom[1], vetZoom[2] - 1.0];
+	}
+  
+  
+
+  document.getElementById('fileinput').addEventListener('change', readSingleFile, false);
+</script>
+<!--------------------------------------------------------------->
+  </body>
+<html>
