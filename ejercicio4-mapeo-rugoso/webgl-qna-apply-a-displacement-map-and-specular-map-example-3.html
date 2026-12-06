@@ -170,12 +170,19 @@ function main() {
   
   const textures = twgl.createTextures(gl, {
     zero: { src: new Uint8Array([0, 0, 0, 0])},
-    earthSpecular: { src: 'resource/JlIJu5V.jpg' },
-    earthColor: { src: 'resource/eCpD7bM.jpg' },
-    earthBump: { src: 'resource/LzFNOP8.jpg' },
-    sunColor: { src: 'resource/gl8zBLI.jpg', },
-    moonColor: { src: 'resource/oLiU4fm.jpg', },
-    moonBump: { src: 'resource/bDnjW8C.jpg', },
+    // CAMBIO DE TEXTURAS (texturas originales comentadas abajo)
+    // earthSpecular: { src: 'resource/JlIJu5V.jpg' },
+    // earthColor: { src: 'resource/eCpD7bM.jpg' },
+    // earthBump: { src: 'resource/LzFNOP8.jpg' },
+    // sunColor: { src: 'resource/gl8zBLI.jpg', },
+    // moonColor: { src: 'resource/oLiU4fm.jpg', },
+    // moonBump: { src: 'resource/bDnjW8C.jpg', },
+    earthSpecular: { src: 'resource/nuevas/ladrillo-especular.jpg' },  // esfera central: ladrillos
+    earthColor: { src: 'resource/nuevas/ladrillo-color.jpg' },
+    earthBump: { src: 'resource/nuevas/ladrillo-relieve.jpg' },
+    sunColor: { src: 'resource/nuevas/lava-color.jpg', },              // izquierda: esfera de lava
+    moonColor: { src: 'resource/nuevas/luna2-color.jpg', },            // derecha: otra luna
+    moonBump: { src: 'resource/nuevas/luna2-relieve.jpg', },
   });
   
   function render(time) {

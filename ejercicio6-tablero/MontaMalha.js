@@ -1,3 +1,24 @@
+// =====================================================================
+// EJERCICIO 6: CAMBIO DE COLORES DEL TABLERO
+// Colores originales:
+//   borde          = [172/255, 118/255, 79/255, 1.0]  (madera)
+//   casilla oscura = [0.4157, 0.3176, 0.1686, 1.0]    (marrón)
+//   casilla clara  = [0.9255, 0.8902, 0.7569, 1.0]    (crema)
+// Colores nuevos (RGBA, valores de 0 a 1):
+var COLOR_BORDE           = [0.35, 0.35, 0.42, 1.0];   // gris
+var COLOR_CASILLA_OSCURA  = [0.20, 0.40, 0.70, 1.0];   // azul
+var COLOR_CASILLA_CLARA   = [0.92, 0.95, 1.00, 1.0];   // blanco azulado
+
+// Repite un color RGBA n veces (uno por cada vértice)
+function repetirColor(color, n)
+{
+	var resultado = [];
+	for (var i = 0; i < n; i++)
+		resultado = resultado.concat(color);
+	return resultado;
+}
+// =====================================================================
+
 function MontaMalha(){
 		vertices = [];
 		vertexIndex = [];
@@ -47,34 +68,19 @@ function MontaMalha(){
 				
 				//Define as cores
 				if( i == 0 || i == nLinQuad - 1 || j == 0 || j == nColQuad - 1){
-					var cores = [ 172.0/255.0, 118.0/255.0, 79.0/255.0, 1.0,
-								  172.0/255.0, 118.0/255.0, 79.0/255.0, 1.0,
-								  172.0/255.0, 118.0/255.0, 79.0/255.0, 1.0,
-								  172.0/255.0, 118.0/255.0, 79.0/255.0, 1.0,
-								  172.0/255.0, 118.0/255.0, 79.0/255.0, 1.0,
-								  172.0/255.0, 118.0/255.0, 79.0/255.0, 1.0 ];
+					var cores = repetirColor(COLOR_BORDE, 6);   // CAMBIO: color del borde
 					colorArray = colorArray.concat(cores);
 				}
 				else{
 						if(darkSloth == true){
 							//Cor da casa mais escura
-							var cores = [ 0.4157, 0.3176, 0.1686, 1.0,
-										  0.4157, 0.3176, 0.1686, 1.0,
-										  0.4157, 0.3176, 0.1686, 1.0,
-										  0.4157, 0.3176, 0.1686, 1.0,
-										  0.4157, 0.3176, 0.1686, 1.0,
-										  0.4157, 0.3176, 0.1686, 1.0 ];
+							var cores = repetirColor(COLOR_CASILLA_OSCURA, 6);   // CAMBIO: casilla oscura
 							colorArray = colorArray.concat(cores);
 							darkSloth = false;
 						}
 						else{
 							//Cor da casa mais clara
-							var cores = [ 0.9255, 0.8902, 0.7569, 1.0,
-										  0.9255, 0.8902, 0.7569, 1.0,
-										  0.9255, 0.8902, 0.7569, 1.0,
-									      0.9255, 0.8902, 0.7569, 1.0,
-										  0.9255, 0.8902, 0.7569, 1.0,
-										  0.9255, 0.8902, 0.7569, 1.0 ];
+							var cores = repetirColor(COLOR_CASILLA_CLARA, 6);   // CAMBIO: casilla clara
 							colorArray = colorArray.concat(cores);
 							darkSloth = true;
 						}
@@ -197,7 +203,7 @@ function MontaMalha(){
 		
 		//cores das paredes
 		for(var k=0; k<30; k++)
-			colorArray = colorArray.concat([172.0/255.0, 118.0/255.0, 79.0/255.0, 1.0]);
+			colorArray = colorArray.concat(COLOR_BORDE);   // CAMBIO: paredes del borde
 		
 		//==========================================================
 		
